@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hidden Words — Pakistan Scenes & Fruits</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-light: #334155;
+      --gold: #fbbf24;
+      --accent: #38bdf8;
+      --success: #34d399;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* Start Screen */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    #start-overlay h1 {
+      font-size: clamp(2.4rem, 6vw, 3.6rem);
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #fde68a, #34d399, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    #start-overlay p {
+      color: var(--muted);
+      max-width: 480px;
+      margin-bottom: 28px;
+      line-height: 1.55;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0f172a;
+      border: none;
+      padding: 14px 34px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4);
+      transition: transform 0.15s ease;
+    }
+    .btn-primary:active { transform: scale(0.96); }
+
+    /* Top HUD */
+    header {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h2 { font-size: 1.2rem; color: var(--gold); letter-spacing: 0.5px; }
+
+    select#scene-select {
+      background: var(--panel-light);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .hud-right { display: flex; align-items: center; gap: 10px; }
+
+    .coin-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      color: var(--gold);
+      font-size: 1rem;
+    }
+
+    .icon-btn {
+      background: var(--panel-light);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .icon-btn:hover { background: #475569; }
+
+    /* Audio Drawer */
+    #audio-drawer {
+      width: 100%;
+      max-width: 920px;
+      background: #162033;
+      padding: 10px 16px;
+      display: none;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.85rem;
+    }
+    #audio-drawer.open { display: flex; }
+    .slider-group { display: flex; align-items: center; gap: 8px; }
+    input[type="range"] { accent-color: var(--gold); cursor: pointer; }
+
+    /* Main Container */
+    main {
+      width: 100%;
+      max-width: 920px;
+      padding: 12px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .scene-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.92rem;
+    }
+    .scene-clue { color: #cbd5e1; font-style: italic; }
+
+    /* Scenic Viewport */
+    .scene-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 240px;
+      max-height: 430px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.16);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      cursor: crosshair;
+    }
+
+    #scene-art { width: 100%; height: 100%; }
+    #scene-art svg { width: 100%; height: 100%; display: block; }
+
+    /* Hidden Letters inside Scene */
+    .hidden-letter {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-family: Georgia, serif;
+      font-weight: 900;
+      cursor: pointer;
+      padding: 8px 10px;
+      border-radius: 50%;
+      transition: transform 0.2s ease, opacity 0.3s ease;
+      line-height: 1;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.45);
+    }
+    .hidden-letter:hover { transform: translate(-50%, -50%) scale(1.2); }
+
+    .hidden-letter.found {
+      pointer-events: none;
+      animation: popOut 0.45s forwards;
+    }
+
+    .hidden-letter.firefly-target {
+      box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.85), 0 0 28px 12px #fbbf24;
+      background: rgba(251, 191, 36, 0.35);
+      color: #fff !important;
+      opacity: 1 !important;
+      animation: pulseGlow 0.9s infinite alternate;
+    }
+
+    .scene-wrapper.truesight .hidden-letter:not(.found) {
+      opacity: 1 !important;
+      color: #fef08a !important;
+      text-shadow: 0 0 12px #000, 0 0 18px #f59e0b !important;
+      background: rgba(15, 23, 42, 0.72);
+      border: 2px solid var(--gold);
+    }
+
+    @keyframes popOut {
+      0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      50% { transform: translate(-50%, -80%) scale(1.6); opacity: 1; color: #fde047; }
+      100% { transform: translate(-50%, -120%) scale(0.2); opacity: 0; }
+    }
+
+    @keyframes pulseGlow {
+      from { transform: translate(-50%, -50%) scale(1); }
+      to { transform: translate(-50%, -50%) scale(1.25); }
+    }
+
+    /* Feedback Toast */
+    #toast {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--gold);
+      color: var(--text);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 20;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; }
+
+    /* Paid Coin Boosters */
+    .hints-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .hint-btn {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text);
+      padding: 9px 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+    .hint-btn:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-2px); }
+    .hint-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hint-title { font-size: 0.82rem; font-weight: 700; }
+    .hint-cost { font-size: 0.78rem; font-weight: 800; color: var(--gold); }
+
+    /* Target Words & Builder Area */
+    .word-board {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .targets-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .target-word {
+      display: flex;
+      gap: 5px;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .target-word.solved {
+      border-color: var(--success);
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    .slot {
+      width: 32px;
+      height: 36px;
+      border-radius: 7px;
+      background: var(--panel-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    .target-word.solved .slot {
+      background: var(--success);
+      color: #064e3b;
+    }
+
+    /* Active Spelling Bar */
+    .builder-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .active-word-box {
+      min-width: 190px;
+      height: 44px;
+      background: #0f172a;
+      border: 2px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 14px;
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--accent);
+    }
+
+    .action-btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn-submit { background: var(--success); color: #064e3b; }
+    .btn-clear { background: var(--panel-light); color: var(--text); }
+    .btn-shuffle { background: #3b82f6; color: #fff; }
+
+    /* Collected Letter Tray */
+    .tray-label {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .letter-tray {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+    }
+
+    .tray-tile {
+      width: 44px;
+      height: 46px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fef3c7, #fde68a);
+      color: #78350f;
+      font-size: 1.25rem;
+      font-weight: 900;
+      border: none;
+      border-bottom: 4px solid #d97706;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+    .tray-tile:active { transform: translateY(2px); }
+    .tray-tile.selected {
+      opacity: 0.32;
+      transform: scale(0.92);
+    }
+
+    /* Level Complete & Quote Modal (Hidden Fest Style) */
+    #modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 20px;
+    }
+    #modal.open { display: flex; }
+
+    .modal-card {
+      background: var(--panel);
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 28px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    }
+    .modal-card h3 { font-size: 1.55rem; color: var(--gold); margin-bottom: 12px; }
+
+    .quote-card {
+      background: rgba(56, 189, 248, 0.1);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: 1.05rem;
+      color: #f1f5f9;
+      line-height: 1.5;
+    }
+
+    .reward-box {
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      padding: 11px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--gold);
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 600px) {
+      .hints-bar { grid-template-columns: repeat(2, 1fr); }
+      .slot { width: 27px; height: 32px; font-size: 0.95rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div id="start-overlay">
+    <h1>HIDDEN WORDS</h1>
+    <p>Discover letters hidden inside breathtaking landscapes of Pakistan, vibrant fruit orchards, and cultural art—spell meaningful words, unlock uplifting quotes, and earn coins.</p>
+    <button class="btn-primary" id="start-btn">▶ Play Now (Loud Audio)</button>
+  </div>
+
+  <!-- Top HUD -->
+  <header>
+    <div class="brand">
+      <h2>HIDDEN WORDS</h2>
+      <select id="scene-select" title="Choose a Scenic Level"></select>
+    </div>
+    <div class="hud-right">
+      <div class="coin-pill">🪙 <span id="coin-count">120</span></div>
+      <button class="icon-btn" id="audio-toggle-btn">🔊 Audio</button>
+    </div>
+  </header>
+
+  <!-- Loud Audio Mixer Drawer -->
+  <div id="audio-drawer">
+    <div class="slider-group">
+      <label>Master (90%)</label>
+      <input type="range" id="vol-master" min="0" max="100" value="90" />
+    </div>
+    <div class="slider-group">
+      <label>SFX (95%)</label>
+      <input type="range" id="vol-sfx" min="0" max="100" value="95" />
+    </div>
+    <div class="slider-group">
+      <label>Music (80%)</label>
+      <input type="range" id="vol-music" min="0" max="100" value="80" />
+    </div>
+    <button class="icon-btn" id="mute-btn">Mute</button>
+  </div>
+
+  <!-- Main Gameplay -->
+  <main>
+    <div class="scene-header">
+      <strong id="scene-title">1. Hunza Valley & Rakaposhi</strong>
+      <span class="scene-clue" id="scene-clue">Clue: Karakoram gem (5) & high snow summit (4)</span>
+    </div>
+
+    <!-- Interactive Scenic Picture -->
+    <div class="scene-wrapper" id="scene-wrapper">
+      <div id="toast">Found letter!</div>
+      <div id="scene-art"></div>
+      <div id="letters-layer"></div>
+    </div>
+
+    <!-- Paid Coin Boosters -->
+    <div class="hints-bar">
+      <button class="hint-btn" id="hint-firefly">
+        <span class="hint-title">✨ Hint Circle</span>
+        <span class="hint-cost">🪙 30 Coins</span>
+      </button>
+      <button class="hint-btn" id="hint-reveal">
+        <span class="hint-title">🔤 Letter Slot</span>
+        <span class="hint-cost">🪙 50 Coins</span>
+      </button>
+      <button class="hint-btn" id="hint-decoy">
+        <span class="hint-title">🧹 Decoy Clear</span>
+        <span class="hint-cost">🪙 75 Coins</span>
+      </button>
+      <button class="hint-btn" id="hint-truesight">
+        <span class="hint-title">👁️ Peek All (5s)</span>
+        <span class="hint-cost">🪙 100 Coins</span>
+      </button>
+    </div>
+
+    <!-- Word Slots & Tray -->
+    <div class="word-board">
+      <div class="targets-row" id="targets-row"></div>
+
+      <div class="builder-controls">
+        <div class="active-word-box" id="active-word"></div>
+        <button class="action-btn btn-submit" id="submit-word-btn">Spell Word</button>
+        <button class="action-btn btn-clear" id="clear-word-btn">Clear</button>
+        <button class="action-btn btn-shuffle" id="shuffle-btn">Shuffle</button>
+      </div>
+
+      <div class="tray-label" id="tray-status">Tap hidden letters in the picture above to collect them!</div>
+      <div class="letter-tray" id="letter-tray"></div>
+    </div>
+  </main>
+
+  <!-- Level Complete + Uplifting Quote Modal -->
+  <div id="modal">
+    <div class="modal-card">
+      <h3 id="modal-title">Scene Complete!</h3>
+      <div class="quote-card" id="modal-quote">“In the heart of the mountains, peace finds those who look closely.”</div>
+      <div class="reward-box" id="modal-reward">+45 Coins Earned!</div>
+      <button class="btn-primary" id="next-level-btn">Next Scenic Level ➔</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================
+       1. LOUD WEB AUDIO API SOUND & MUSIC ENGINE
+       ========================================================= */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.sfxGain = null;
+        this.musicGain = null;
+        this.muted = false;
+        this.volumes = { master: 0.90, sfx: 0.95, music: 0.80 };
+        this.findStreak = 0;
+        this.musicTimer = null;
+        this.noteIndex = 0;
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        const compressor = this.ctx.createDynamicsCompressor();
+        compressor.threshold.value = -10;
+        compressor.knee.value = 12;
+        compressor.ratio.value = 6;
+        compressor.attack.value = 0.003;
+        compressor.release.value = 0.15;
+
+        this.masterGain = this.ctx.createGain();
+        this.sfxGain = this.ctx.createGain();
+        this.musicGain = this.ctx.createGain();
+
+        this.sfxGain.connect(this.masterGain);
+        this.musicGain.connect(this.masterGain);
+        this.masterGain.connect(compressor);
+        compressor.connect(this.ctx.destination);
+
+        this.applyVolumes();
+        this.startMusicLoop();
+      }
+
+      applyVolumes() {
+        if (!this.ctx) return;
+        const mult = this.muted ? 0 : 1;
+        this.masterGain.gain.setTargetAtTime(this.volumes.master * mult, this.ctx.currentTime, 0.02);
+        this.sfxGain.gain.setTargetAtTime(this.volumes.sfx * 1.15, this.ctx.currentTime, 0.02);
+        this.musicGain.gain.setTargetAtTime(this.volumes.music * 0.45, this.ctx.currentTime, 0.02);
+      }
+
+      duckMusic(duration = 0.9) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const base = this.volumes.music * 0.45;
+        this.musicGain.gain.cancelScheduledValues(now);
+        this.musicGain.gain.setValueAtTime(base * 0.45, now);
+        this.musicGain.gain.linearRampToValueAtTime(base, now + duration);
+      }
+
+      playTone(freq, type, duration, gainVal, dest, delay = 0) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      playLetterFound() {
+        this.duckMusic(0.7);
+        const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+        const baseFreq = scale[this.findStreak % scale.length];
+        this.findStreak++;
+        this.playTone(baseFreq, 'triangle', 0.28, 0.55, this.sfxGain, 0);
+        this.playTone(baseFreq * 1.5, 'sine', 0.35, 0.40, this.sfxGain, 0.06);
+      }
+
+      playWrongTap() {
+        this.findStreak = 0;
+        this.playTone(155, 'triangle', 0.14, 0.35, this.sfxGain, 0);
+      }
+
+      playTileClack() {
+        this.playTone(420, 'square', 0.07, 0.22, this.sfxGain, 0);
+        this.playTone(680, 'triangle', 0.09, 0.30, this.sfxGain, 0.01);
+      }
+
+      playCoin() {
+        this.duckMusic(0.8);
+        this.playTone(987.77, 'sine', 0.18, 0.48, this.sfxGain, 0);
+        this.playTone(1318.51, 'sine', 0.35, 0.52, this.sfxGain, 0.07);
+      }
+
+      playHint() {
+        this.duckMusic(1.1);
+        [659.25, 880, 1174.66, 1567.98].forEach((f, i) => {
+          this.playTone(f, 'sine', 0.35, 0.42, this.sfxGain, i * 0.06);
+        });
+      }
+
+      playWordSolved() {
+        this.duckMusic(1.2);
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, i) => {
+          this.playTone(n, 'triangle', 0.35, 0.55, this.sfxGain, i * 0.08);
+        });
+      }
+
+      playLevelComplete() {
+        this.duckMusic(2.2);
+        const fanfare = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+        const times = [0, 0.1, 0.2, 0.32, 0.48, 0.62];
+        fanfare.forEach((freq, idx) => {
+          this.playTone(freq, 'triangle', 0.45, 0.65, this.sfxGain, times[idx]);
+          this.playTone(freq * 0.5, 'sine', 0.5, 0.4, this.sfxGain, times[idx]);
+        });
+      }
+
+      startMusicLoop() {
+        const melody = [
+          261.63, 329.63, 392.00, 523.25, 440.00, 392.00, 329.63, 293.66,
+          293.66, 349.23, 440.00, 587.33, 523.25, 440.00, 392.00, 329.63
+        ];
+        const bass = [130.81, 0, 196.00, 0, 174.61, 0, 196.00, 0];
+
+        this.musicTimer = setInterval(() => {
+          if (!this.ctx || this.ctx.state !== 'running') return;
+          const note = melody[this.noteIndex % melody.length];
+          const bassNote = bass[this.noteIndex % bass.length];
+          this.playTone(note, 'sine', 0.34, 0.28, this.musicGain, 0);
+          if (bassNote > 0) {
+            this.playTone(bassNote, 'triangle', 0.42, 0.24, this.musicGain, 0);
+          }
+          this.noteIndex++;
+        }, 340);
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /* =========================================================
+       2. PAKISTAN SCENES & FRUITS LEVELS (EASY -> HARD)
+       ========================================================= */
+    const LEVELS = [
+      {
+        id: 1,
+        label: "1. Hunza Valley (Easy)",
+        title: "1. Hunza Valley & Rakaposhi",
+        clue: "Clue: Karakoram gem (5) & snow mountain top (4)",
+        quote: "“Where snow-crowned giants meet turquoise rivers, every quiet glance reveals beauty.”",
+        reward: 40,
+        prefillFirst: true,
+        targetWords: ["HUNZA", "PEAK"],
+        letters: [
+          { id: "l1", char: "H", x: 19, y: 31, size: 28, rot: 0, color: "#f8fafc", opacity: 0.92, decoy: false },
+          { id: "l2", char: "U", x: 48, y: 68, size: 28, rot: 0, color: "#bae6fd", opacity: 0.92, decoy: false },
+          { id: "l3", char: "N", x: 75, y: 54, size: 28, rot: 0, color: "#fef08a", opacity: 0.90, decoy: false },
+          { id: "l4", char: "Z", x: 28, y: 74, size: 28, rot: 0, color: "#bbf7d0", opacity: 0.90, decoy: false },
+          { id: "l5", char: "A", x: 64, y: 27, size: 28, rot: 0, color: "#ffffff", opacity: 0.92, decoy: false },
+          { id: "l6", char: "P", x: 41, y: 21, size: 28, rot: 0, color: "#fef9c3", opacity: 0.92, decoy: false },
+          { id: "l7", char: "E", x: 83, y: 76, size: 27, rot: 0, color: "#fde68a", opacity: 0.90, decoy: false },
+          { id: "l8", char: "A", x: 15, y: 58, size: 27, rot: 0, color: "#dcfce7", opacity: 0.90, decoy: false },
+          { id: "l9", char: "K", x: 61, y: 80, size: 28, rot: 0, color: "#e0f2fe", opacity: 0.90, decoy: false }
+        ],
+        svg: `
+          <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="hunzaSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0369a1"/>
+                <stop offset="100%" stop-color="#bae6fd"/>
+              </linearGradient>
+            </defs>
+            <rect width="800" height="450" fill="url(#hunzaSky)"/>
+            <!-- Rakaposhi Snow Peak -->
+            <polygon points="150,330 410,65 680,330" fill="#334155"/>
+            <polygon points="410,65 320,155 375,142 410,168 450,140 500,155" fill="#ffffff"/>
+            <polygon points="0,340 185,145 360,340" fill="#475569"/>
+            <polygon points="185,145 145,188 185,178 225,188" fill="#f8fafc"/>
+            <!-- Terraced Apricot Orchards -->
+            <path d="M0,295 Q260,255 520,305 T800,285 L800,450 L0,450 Z" fill="#15803d"/>
+            <path d="M0,345 Q340,305 620,360 T800,340 L800,450 L0,450 Z" fill="#166534"/>
+            <!-- Turquoise Hunza River -->
+            <path d="M350,305 Q430,365 330,450 L440,450 Q510,365 405,305 Z" fill="#06b6d4"/>
+            <!-- Apricot Blossom Trees -->
+            <circle cx="145" cy="330" r="24" fill="#fbcfe8" opacity="0.9"/>
+            <circle cx="675" cy="340" r="28" fill="#fde68a" opacity="0.9"/>
+          </svg>
+        `
+      },
+      {
+        id: 2,
+        label: "2. Multani Mango Orchard (Easy)",
+        title: "2. Multani Mango Orchard",
+        clue: "Clue: King of summer fruits (5) & honey-like taste (5)",
+        quote: "“Sweetness ripens under patient sunshine—share the harvest with an open heart.”",
+        reward: 50,
+        prefillFirst: true,
+        targetWords: ["MANGO", "SWEET"],
+        letters: [
+          { id: "l1", char: "M", x: 24, y: 42, size: 28, rot: -8, color: "#fef08a", opacity: 0.90, decoy: false },
+          { id: "l2", char: "A", x: 52, y: 31, size: 28, rot: 6, color: "#fde047", opacity: 0.90, decoy: false },
+          { id: "l3", char: "N", x: 74, y: 46, size: 27, rot: -5, color: "#fed7aa", opacity: 0.88, decoy: false },
+          { id: "l4", char: "G", x: 38, y: 66, size: 28, rot: 8, color: "#fef9c3", opacity: 0.88, decoy: false },
+          { id: "l5", char: "O", x: 63, y: 72, size: 28, rot: 0, color: "#fde68a", opacity: 0.90, decoy: false },
+          { id: "l6", char: "S", x: 17, y: 74, size: 27, rot: -10, color: "#bbf7d0", opacity: 0.88, decoy: false },
+          { id: "l7", char: "W", x: 46, y: 48, size: 26, rot: 5, color: "#fef08a", opacity: 0.86, decoy: false },
+          { id: "l8", char: "E", x: 82, y: 68, size: 27, rot: -6, color: "#fde047", opacity: 0.88, decoy: false },
+          { id: "l9", char: "E", x: 31, y: 24, size: 26, rot: 10, color: "#dcfce7", opacity: 0.86, decoy: false },
+          { id: "l10", char: "T", x: 68, y: 24, size: 27, rot: -8, color: "#fef3c7", opacity: 0.88, decoy: false }
+        ],
+        svg: `
+          <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <radialGradient id="orchardSun" cx="0.5" cy="0.2" r="0.8">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="55%" stop-color="#16a34a"/>
+                <stop offset="100%" stop-color="#064e3b"/>
+              </radialGradient>
+            </defs>
+            <rect width="800" height="450" fill="url(#orchardSun)"/>
+            <!-- Lush Mango Foliage Clusters -->
+            <circle cx="150" cy="110" r="120" fill="#15803d" opacity="0.85"/>
+            <circle cx="650" cy="120" r="130" fill="#166534" opacity="0.85"/>
+            <circle cx="400" cy="70" r="110" fill="#15803d" opacity="0.75"/>
+            <!-- Hanging Golden Chaunsa Mangoes -->
+            <g>
+              <ellipse cx="210" cy="195" rx="34" ry="48" transform="rotate(-18 210 195)" fill="#f59e0b"/>
+              <ellipse cx="202" cy="185" rx="16" ry="26" transform="rotate(-18 202 185)" fill="#fde047" opacity="0.75"/>
+              <ellipse cx="420" cy="160" rx="36" ry="52" transform="rotate(14 420 160)" fill="#ea580c"/>
+              <ellipse cx="414" cy="150" rx="18" ry="28" transform="rotate(14 414 150)" fill="#facc15" opacity="0.85"/>
+              <ellipse cx="595" cy="210" rx="35" ry="50" transform="rotate(-12 595 210)" fill="#f59e0b"/>
+              <ellipse cx="588" cy="198" rx="17" ry="26" transform="rotate(-12 588 198)" fill="#fef08a" opacity="0.8"/>
+            </g>
+            <!-- Woven Harvest Basket with Mangoes -->
+            <ellipse cx="320" cy="315" rx="28" ry="38" transform="rotate(35 320 315)" fill="#facc15"/>
+            <ellipse cx="375" cy="310" rx="30" ry="40" transform="rotate(-25 375 310)" fill="#f59e0b"/>
+            <ellipse cx="435" cy="318" rx="28" ry="38" transform="rotate(20 435 318)" fill="#fbbf24"/>
+            <path d="M255,325 L505,325 L475,435 L285,435 Z" fill="#92400e"/>
+            <path d="M265,355 L495,355 M275,390 L485,390" stroke="#78350f" stroke-width="6"/>
+          </svg>
+        `
+      },
+      {
+        id: 3,
+        label: "3. Badshahi Mosque, Lahore (Medium)",
+        title: "3. Badshahi Mosque at Dusk",
+        clue: "Clue: Cultural capital (6) & carved marble curve (4)",
+        quote: "“History lives in every red sandstone arch and every quiet courtyard reflection.”",
+        reward: 65,
+        prefillFirst: false,
+        targetWords: ["LAHORE", "ARCH"],
+        letters: [
+          { id: "l1", char: "L", x: 16, y: 46, size: 24, rot: -12, color: "#fed7aa", opacity: 0.68, decoy: false },
+          { id: "l2", char: "A", x: 33, y: 28, size: 24, rot: 14, color: "#fef3c7", opacity: 0.68, decoy: false },
+          { id: "l3", char: "H", x: 50, y: 22, size: 24, rot: 0, color: "#ffffff", opacity: 0.70, decoy: false },
+          { id: "l4", char: "O", x: 67, y: 29, size: 24, rot: -10, color: "#fde68a", opacity: 0.68, decoy: false },
+          { id: "l5", char: "R", x: 84, y: 45, size: 24, rot: 15, color: "#fed7aa", opacity: 0.68, decoy: false },
+          { id: "l6", char: "E", x: 26, y: 74, size: 23, rot: -16, color: "#bae6fd", opacity: 0.64, decoy: false },
+          { id: "l7", char: "A", x: 43, y: 64, size: 23, rot: 12, color: "#fecaca", opacity: 0.66, decoy: false },
+          { id: "l8", char: "R", x: 58, y: 78, size: 23, rot: -14, color: "#fde68a", opacity: 0.64, decoy: false },
+          { id: "l9", char: "C", x: 74, y: 68, size: 23, rot: 18, color: "#fed7aa", opacity: 0.65, decoy: false },
+          { id: "l10", char: "H", x: 49, y: 85, size: 23, rot: -8, color: "#e0f2fe", opacity: 0.64, decoy: false }
+        ],
+        svg: `
+          <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="lahoreSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#312e81"/>
+                <stop offset="55%" stop-color="#be185d"/>
+                <stop offset="100%" stop-color="#f59e0b"/>
+              </linearGradient>
+            </defs>
+            <rect width="800" height="330" fill="url(#lahoreSky)"/>
+            <!-- Red Sandstone Facade -->
+            <rect x="190" y="185" width="420" height="145" fill="#991b1b"/>
+            <!-- Three White Marble Onion Domes -->
+            <path d="M345,185 Q345,110 400,90 Q455,110 455,185 Z" fill="#f8fafc"/>
+            <path d="M245,185 Q245,135 285,120 Q325,135 325,185 Z" fill="#f1f5f9"/>
+            <path d="M475,185 Q475,135 515,120 Q555,135 555,185 Z" fill="#f1f5f9"/>
+            <!-- Corner Minarets -->
+            <rect x="120" y="95" width="26" height="235" fill="#7f1d1d"/>
+            <rect x="654" y="95" width="26" height="235" fill="#7f1d1d"/>
+            <!-- Central Archway -->
+            <path d="M360,330 L360,235 Q400,195 440,235 L440,330 Z" fill="#450a0a"/>
+            <!-- Courtyard & Reflecting Pool -->
+            <rect y="330" width="800" height="120" fill="#7f1d1d"/>
+            <rect x="290" y="348" width="220" height="82" rx="6" fill="#0284c7" opacity="0.82"/>
+          </svg>
+        `
+      },
+      {
+        id: 4,
+        label: "4. Peshawar Fruit Bazaar (Medium)",
+        title: "4. Peshawar Fruit & Pomegranate Bazaar",
+        clue: "Clue: Ruby-seeded fruit (11) & sunny citrus (6)",
+        quote: "“A vibrant bazaar table reminds us how colorful nature's simple gifts can be.”",
+        reward: 80,
+        prefillFirst: false,
+        targetWords: ["RUBY", "ORANGE", "GRAPE"],
+        letters: [
+          { id: "l1", char: "R", x: 18, y: 36, size: 23, rot: -15, color: "#fecdd3", opacity: 0.62, decoy: false },
+          { id: "l2", char: "U", x: 32, y: 48, size: 23, rot: 14, color: "#fda4af", opacity: 0.62, decoy: false },
+          { id: "l3", char: "B", x: 24, y: 66, size: 23, rot: -18, color: "#ffe4e6", opacity: 0.62, decoy: false },
+          { id: "l4", char: "Y", x: 41, y: 74, size: 23, rot: 20, color: "#fecdd3", opacity: 0.60, decoy: false },
+          { id: "l5", char: "O", x: 52, y: 42, size: 23, rot: 0, color: "#fed7aa", opacity: 0.64, decoy: false },
+          { id: "l6", char: "R", x: 64, y: 55, size: 23, rot: -16, color: "#fef08a", opacity: 0.62, decoy: false },
+          { id: "l7", char: "A", x: 56, y: 72, size: 23, rot: 12, color: "#ffedd5", opacity: 0.62, decoy: false },
+          { id: "l8", char: "N", x: 75, y: 38, size: 23, rot: -22, color: "#fde68a", opacity: 0.60, decoy: false },
+          { id: "l9", char: "G", x: 84, y: 56, size: 23, rot: 16, color: "#fed7aa", opacity: 0.60, decoy: false },
+          { id: "l10", char: "E", x: 73, y: 78, size: 23, rot: -14, color: "#fef9c3", opacity: 0.60, decoy: false },
+          { id: "l11", char: "G", x: 15, y: 80, size: 22, rot: 24, color: "#e9d5ff", opacity: 0.60, decoy: false },
+          { id: "l12", char: "R", x: 37, y: 28, size: 22, rot: -20, color: "#f3e8ff", opacity: 0.60, decoy: false },
+          { id: "l13", char: "A", x: 61, y: 24, size: 22, rot: 15, color: "#dcfce7", opacity: 0.60, decoy: false },
+          { id: "l14", char: "P", x: 86, y: 76, size: 22, rot: -18, color: "#e9d5ff", opacity: 0.60, decoy: false },
+          { id: "l15", char: "E", x: 47, y: 58, size: 22, rot: 22, color: "#bbf7d0", opacity: 0.60, decoy: false }
+        ],
+        svg: `
+          <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+            <rect width="800" height="450" fill="#451a03"/>
+            <!-- Striped Bazaar Awning -->
+            <path d="M0,0 L800,0 L800,95 Q700,125 600,95 Q500,125 400,95 Q300,125 200,95 Q100,125 0,95 Z" fill="#b91c1c"/>
+            <path d="M100,0 L200,0 L200,105 L100,105 Z M300,0 L400,0 L400,105 L300,105 Z M500,0 L600,0 L600,105 L500,105 Z M700,0 L800,0 L800,105 L700,105 Z" fill="#f59e0b"/>
+            <!-- Wooden Market Table -->
+            <rect y="275" width="800" height="175" fill="#78350f"/>
+            <!-- Kandahari Pomegranates (Left) -->
+            <circle cx="170" cy="265" r="38" fill="#be123c"/>
+            <circle cx="235" cy="272" r="36" fill="#9f1239"/>
+            <circle cx="202" cy="225" r="35" fill="#e11d48"/>
+            <!-- Kinnow Oranges (Center) -->
+            <circle cx="410" cy="272" r="35" fill="#ea580c"/>
+            <circle cx="472" cy="274" r="34" fill="#f97316"/>
+            <circle cx="442" cy="232" r="33" fill="#fb923c"/>
+            <!-- Green & Purple Grapes (Right) -->
+            <g fill="#7e22ce">
+              <circle cx="620" cy="235" r="16"/><circle cx="645" cy="235" r="16"/><circle cx="670" cy="235" r="16"/>
+              <circle cx="632" cy="258" r="16"/><circle cx="658" cy="258" r="16"/><circle cx="645" cy="280" r="16"/>
+            </g>
+            <!-- Brass Platter -->
+            <ellipse cx="430" cy="365" rx="260" ry="26" fill="#fbbf24" opacity="0.8"/>
+          </svg>
+        `
+      },
+      {
+        id: 5,
+        label: "5. Shangrila Lake, Skardu (Hard)",
+        title: "5. Shangrila Lake, Skardu",
+        clue: "Clue: Northern jewel (6), mirror water (4), & cozy lodge (5)",
+        quote: "“Still water reflects the tallest mountains—calmness is where clarity begins.”",
+        reward: 100,
+        prefillFirst: false,
+        targetWords: ["SKARDU", "LAKE", "CABIN"],
+        letters: [
+          { id: "l1", char: "S", x: 14, y: 24, size: 21, rot: 35, color: "#e0f2fe", opacity: 0.48, decoy: false },
+          { id: "l2", char: "K", x: 32, y: 18, size: 21, rot: -40, color: "#cbd5e1", opacity: 0.48, decoy: false },
+          { id: "l3", char: "A", x: 54, y: 22, size: 21, rot: 25, color: "#f8fafc", opacity: 0.48, decoy: false },
+          { id: "l4", char: "R", x: 76, y: 20, size: 21, rot: -35, color: "#bae6fd", opacity: 0.48, decoy: false },
+          { id: "l5", char: "D", x: 87, y: 38, size: 21, rot: 50, color: "#a7f3d0", opacity: 0.46, decoy: false },
+          { id: "l6", char: "U", x: 22, y: 66, size: 21, rot: -45, color: "#7dd3fc", opacity: 0.46, decoy: false },
+          { id: "l7", char: "L", x: 43, y: 74, size: 21, rot: 60, color: "#bae6fd", opacity: 0.46, decoy: false },
+          { id: "l8", char: "A", x: 64, y: 78, size: 21, rot: -50, color: "#38bdf8", opacity: 0.46, decoy: false },
+          { id: "l9", char: "K", x: 82, y: 72, size: 21, rot: 40, color: "#bae6fd", opacity: 0.46, decoy: false },
+          { id: "l10", char: "E", x: 35, y: 84, size: 20, rot: -30, color: "#e0f2fe", opacity: 0.45, decoy: false },
+          { id: "l11", char: "C", x: 48, y: 48, size: 20, rot: 30, color: "#fecaca", opacity: 0.48, decoy: false },
+          { id: "l12", char: "A", x: 59, y: 52, size: 20, rot: -25, color: "#fef3c7", opacity: 0.48, decoy: false },
+          { id: "l13", char: "B", x: 28, y: 46, size: 20, rot: 45, color: "#bbf7d0", opacity: 0.46, decoy: false },
+          { id: "l14", char: "I", x: 71, y: 54, size: 20, rot: -55, color: "#fde68a", opacity: 0.46, decoy: false },
+          { id: "l15", char: "N", x: 15, y: 80, size: 20, rot: 65, color: "#a7f3d0", opacity: 0.45, decoy: false },
+          { id: "d1", char: "X", x: 65, y: 34, size: 20, rot: 45, color: "#94a3b8", opacity: 0.44, decoy: true }
+        ],
+        svg: `
+          <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+            <rect width="800" height="450" fill="#0284c7"/>
+            <!-- Rocky Karakoram Backdrop -->
+            <polygon points="0,255 210,85 430,255" fill="#475569"/>
+            <polygon points="340,255 580,70 800,255" fill="#334155"/>
+            <!-- Heart-Shaped Shangrila Lake -->
+            <ellipse cx="400" cy="340" rx="340" ry="95" fill="#0ea5e9"/>
+            <ellipse cx="400" cy="345" rx="260" ry="62" fill="#38bdf8" opacity="0.7"/>
+            <!-- Famous Red-Roofed Resort Cottages -->
+            <rect x="355" y="220" width="90" height="48" fill="#fef3c7"/>
+            <polygon points="340,220 400,185 460,220" fill="#dc2626"/>
+            <rect x="220" y="232" width="65" height="36" fill="#fef3c7"/>
+            <polygon points="210,232 252,205 295,232" fill="#b91c1c"/>
+            <!-- Pine Trees -->
+            <polygon points="515,270 538,195 561,270" fill="#065f46"/>
+            <polygon points="565,275 590,190 615,275" fill="#064e3b"/>
+          </svg>
+        `
+      },
+      {
+        id: 6,
+        label: "6. Pakistani Truck Art (Hard)",
+        title: "6. Pakistani Truck Art & Marigolds",
+        clue: "Clue: Bright palette (5), festive blossom (6), & pride of craft (3)",
+        quote: "“Color is joy made visible—every brushstroke celebrates the journey.”",
+        reward: 125,
+        prefillFirst: false,
+        targetWords: ["COLOR", "FLOWER", "ART"],
+        letters: [
+          { id: "l1", char: "C", x: 16, y: 26, size: 20, rot: 45, color: "#fef08a", opacity: 0.45, decoy: false },
+          { id: "l2", char: "O", x: 35, y: 20, size: 20, rot: -35, color: "#38bdf8", opacity: 0.45, decoy: false },
+          { id: "l3", char: "L", x: 64, y: 22, size: 20, rot: 65, color: "#f472b6", opacity: 0.45, decoy: false },
+          { id: "l4", char: "O", x: 83, y: 28, size: 20, rot: -50, color: "#fde047", opacity: 0.45, decoy: false },
+          { id: "l5", char: "R", x: 24, y: 52, size: 20, rot: 75, color: "#a7f3d0", opacity: 0.44, decoy: false },
+          { id: "l6", char: "F", x: 48, y: 44, size: 20, rot: -65, color: "#fef08a", opacity: 0.45, decoy: false },
+          { id: "l7", char: "L", x: 74, y: 50, size: 20, rot: 40, color: "#bae6fd", opacity: 0.44, decoy: false },
+          { id: "l8", char: "O", x: 18, y: 78, size: 20, rot: -30, color: "#fda4af", opacity: 0.44, decoy: false },
+          { id: "l9", char: "W", x: 39, y: 72, size: 20, rot: 85, color: "#fde68a", opacity: 0.44, decoy: false },
+          { id: "l10", char: "E", x: 61, y: 76, size: 20, rot: -45, color: "#6ee7b7", opacity: 0.44, decoy: false },
+          { id: "l11", char: "R", x: 84, y: 74, size: 20, rot: 55, color: "#fbcfe8", opacity: 0.44, decoy: false },
+          { id: "l12", char: "A", x: 50, y: 26, size: 20, rot: -25, color: "#fef9c3", opacity: 0.45, decoy: false },
+          { id: "l13", char: "R", x: 31, y: 84, size: 20, rot: 50, color: "#7dd3fc", opacity: 0.44, decoy: false },
+          { id: "l14", char: "T", x: 71, y: 85, size: 20, rot: -70, color: "#fde047", opacity: 0.44, decoy: false },
+          { id: "d1", char: "Z", x: 53, y: 62, size: 19, rot: 60, color: "#94a3b8", opacity: 0.42, decoy: true },
+          { id: "d2", char: "Q", x: 12, y: 42, size: 19, rot: -45, color: "#94a3b8", opacity: 0.42, decoy: true }
+        ],
+        svg: `
+          <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+            <rect width="800" height="450" fill="#1e1b4b"/>
+            <!-- Ornamental Truck Art Frame -->
+            <rect x="24" y="20" width="752" height="410" rx="22" fill="none" stroke="#f59e0b" stroke-width="10"/>
+            <rect x="44" y="38" width="712" height="374" rx="14" fill="none" stroke="#10b981" stroke-width="6"/>
+            <!-- Vibrant Peacock & Floral Medallions -->
+            <circle cx="400" cy="225" r="115" fill="#db2777"/>
+            <circle cx="400" cy="225" r="85" fill="#f59e0b"/>
+            <circle cx="400" cy="225" r="52" fill="#0284c7"/>
+            <circle cx="400" cy="225" r="24" fill="#fde047"/>
+            <!-- Side Rosettes -->
+            <circle cx="165" cy="150" r="55" fill="#059669"/>
+            <circle cx="165" cy="150" r="30" fill="#f43f5e"/>
+            <circle cx="635" cy="150" r="55" fill="#059669"/>
+            <circle cx="635" cy="150" r="30" fill="#f43f5e"/>
+            <circle cx="165" cy="310" r="50" fill="#ea580c"/>
+            <circle cx="635" cy="310" r="50" fill="#ea580c"/>
+          </svg>
+        `
+      }
+    ];
+
+    const BONUS_DICTIONARY = new Set([
+      "PEAK", "SUN", "USE", "SUE", "SEA", "ALE", "SALE", "SEAL", "LANE", "LEAN",
+      "MANGO", "SWEET", "WEST", "MEAT", "TEAM", "MATE", "TAME", "GATE", "GOAT", "NOTE",
+      "TONE", "STONE", "GONE", "SONG", "NAME", "GAME", "SAME", "SOME", "MOST", "STEM",
+      "LAHORE", "ARCH", "HERO", "HARE", "HEAR", "REAL", "ROLE", "ORAL", "EARL", "CARE",
+      "RACE", "ACHE", "EACH", "REACH", "CLEAR", "RUBY", "ORANGE", "GRAPE", "PAGE", "RAGE",
+      "GEAR", "BEAR", "PEAR", "PURE", "CURE", "SURE", "USER", "BURN", "BORN", "BONE",
+      "SKARDU", "LAKE", "CABIN", "DARK", "DUSK", "SAKE", "BAKE", "CAKE", "MAKE", "TAKE",
+      "BLUE", "CLUE", "BACK", "BANK", "SINK", "SKIN", "KIND", "LINE", "NINE", "NICE",
+      "COLOR", "FLOWER", "ART", "COOL", "FOOL", "TOOL", "WOOL", "WOLF", "FLOW", "GLOW",
+      "GROW", "CROW", "WORD", "WORK", "FORK", "FORT", "PORT", "PART", "CART", "STAR"
+    ]);
+
+    /* =========================================================
+       3. GAME STATE & LOGIC
+       ========================================================= */
+    const state = {
+      levelIdx: 0,
+      coins: 120,
+      foundLetters: [],
+      selectedUids: [],
+      solvedWords: new Set(),
+      revealedSlots: {},
+      bonusFound: new Set()
+    };
+
+    const el = {
+      coins: document.getElementById("coin-count"),
+      sceneSelect: document.getElementById("scene-select"),
+      sceneTitle: document.getElementById("scene-title"),
+      sceneClue: document.getElementById("scene-clue"),
+      sceneWrapper: document.getElementById("scene-wrapper"),
+      sceneArt: document.getElementById("scene-art"),
+      lettersLayer: document.getElementById("letters-layer"),
+      targetsRow: document.getElementById("targets-row"),
+      activeWord: document.getElementById("active-word"),
+      letterTray: document.getElementById("letter-tray"),
+      trayStatus: document.getElementById("tray-status"),
+      toast: document.getElementById("toast"),
+      modal: document.getElementById("modal")
+    };
+
+    LEVELS.forEach((lvl, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = lvl.label;
+      el.sceneSelect.appendChild(opt);
+    });
+
+    el.sceneSelect.addEventListener("change", (e) => {
+      sound.playTileClack();
+      loadLevel(Number(e.target.value));
+    });
+
+    let toastTimer = null;
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2000);
+    }
+
+    function updateCoins(delta) {
+      state.coins += delta;
+      el.coins.textContent = state.coins;
+      updateHintButtons();
+    }
+
+    function updateHintButtons() {
+      document.getElementById("hint-firefly").disabled = state.coins < 30;
+      document.getElementById("hint-reveal").disabled = state.coins < 50;
+      document.getElementById("hint-decoy").disabled = state.coins < 75;
+      document.getElementById("hint-truesight").disabled = state.coins < 100;
+    }
+
+    function loadLevel(idx) {
+      const normalizedIdx = idx % LEVELS.length;
+      const level = LEVELS[normalizedIdx];
+      state.levelIdx = normalizedIdx;
+      state.foundLetters = [];
+      state.selectedUids = [];
+      state.solvedWords = new Set();
+      state.revealedSlots = {};
+      state.bonusFound = new Set();
+      sound.findStreak = 0;
+
+      el.sceneSelect.value = normalizedIdx;
+      el.sceneTitle.textContent = level.title;
+      el.sceneClue.textContent = level.clue;
+      el.sceneArt.innerHTML = level.svg;
+      el.lettersLayer.innerHTML = "";
+      el.sceneWrapper.classList.remove("truesight");
+
+      if (level.prefillFirst) {
+        level.targetWords.forEach(w => {
+          state.revealedSlots[`${w}_0`] = w[0];
+        });
+      }
+
+      level.letters.forEach(item => {
+        const span = document.createElement("span");
+        span.className = "hidden-letter";
+        span.dataset.id = item.id;
+        span.textContent = item.char;
+        span.style.left = item.x + "%";
+        span.style.top = item.y + "%";
+        span.style.fontSize = item.size + "px";
+        span.style.color = item.color;
+        span.style.opacity = item.opacity;
+        span.style.transform = `translate(-50%, -50%) rotate(${item.rot}deg)`;
+
+        span.addEventListener("click", (e) => {
+          e.stopPropagation();
+          collectSceneLetter(item, span);
+        });
+
+        el.lettersLayer.appendChild(span);
+      });
+
+      renderTargets();
+      renderTray();
+      renderActiveWord();
+      updateHintButtons();
+    }
+
+    function collectSceneLetter(item, domEl) {
+      if (domEl.classList.contains("found")) return;
+      domEl.classList.add("found");
+      domEl.classList.remove("firefly-target");
+      sound.playLetterFound();
+
+      state.foundLetters.push({
+        uid: item.id,
+        char: item.char,
+        decoy: item.decoy
+      });
+
+      showToast(`Collected letter "${item.char}"!`);
+      renderTray();
+    }
+
+    el.sceneWrapper.addEventListener("click", () => {
+      sound.playWrongTap();
+    });
+
+    function renderTargets() {
+      const level = LEVELS[state.levelIdx];
+      el.targetsRow.innerHTML = "";
+
+      level.targetWords.forEach(word => {
+        const wordDiv = document.createElement("div");
+        const isSolved = state.solvedWords.has(word);
+        wordDiv.className = "target-word" + (isSolved ? " solved" : "");
+
+        for (let i = 0; i < word.length; i++) {
+          const slot = document.createElement("div");
+          slot.className = "slot";
+          const revealedChar = state.revealedSlots[`${word}_${i}`];
+          if (isSolved) {
+            slot.textContent = word[i];
+          } else if (revealedChar) {
+            slot.textContent = revealedChar;
+            slot.style.color = "#fbbf24";
+          } else {
+            slot.textContent = "";
+          }
+          wordDiv.appendChild(slot);
+        }
+
+        el.targetsRow.appendChild(wordDiv);
+      });
+    }
+
+    function renderTray() {
+      el.letterTray.innerHTML = "";
+      if (state.foundLetters.length === 0) {
+        el.trayStatus.textContent = "Tap hidden letters in the picture above to collect them!";
+        return;
+      }
+      el.trayStatus.textContent = "Tap collected letters below to spell target or bonus words:";
+
+      state.foundLetters.forEach(tile => {
+        const btn = document.createElement("button");
+        btn.className = "tray-tile";
+        if (state.selectedUids.includes(tile.uid)) {
+          btn.classList.add("selected");
+        }
+        btn.textContent = tile.char;
+        btn.addEventListener("click", () => toggleTileSelection(tile.uid));
+        el.letterTray.appendChild(btn);
+      });
+    }
+
+    function toggleTileSelection(uid) {
+      sound.playTileClack();
+      const idx = state.selectedUids.indexOf(uid);
+      if (idx > -1) {
+        state.selectedUids.splice(idx, 1);
+      } else {
+        state.selectedUids.push(uid);
+      }
+      renderTray();
+      renderActiveWord();
+    }
+
+    function renderActiveWord() {
+      const word = state.selectedUids
+        .map(uid => state.foundLetters.find(t => t.uid === uid)?.char || "")
+        .join("");
+      el.activeWord.textContent = word;
+    }
+
+    function checkWordSubmission() {
+      const guess = el.activeWord.textContent.trim();
+      if (guess.length < 2) return;
+
+      const level = LEVELS[state.levelIdx];
+
+      if (level.targetWords.includes(guess) && !state.solvedWords.has(guess)) {
+        state.solvedWords.add(guess);
+        state.selectedUids = [];
+        sound.playWordSolved();
+        showToast(`✨ Word Solved: ${guess}!`);
+        renderTargets();
+        renderTray();
+        renderActiveWord();
+
+        if (state.solvedWords.size === level.targetWords.length) {
+          setTimeout(() => completeLevel(level), 550);
+        }
+        return;
+      }
+
+      if (BONUS_DICTIONARY.has(guess) && !state.bonusFound.has(guess) && !level.targetWords.includes(guess)) {
+        state.bonusFound.add(guess);
+        state.selectedUids = [];
+        updateCoins(15);
+        sound.playCoin();
+        showToast(`🪙 Bonus Word "${guess}"! +15 Coins`);
+        renderTray();
+        renderActiveWord();
+        return;
+      }
+
+      sound.playWrongTap();
+      showToast(state.solvedWords.has(guess) ? "Already solved!" : "Not a target or bonus word");
+      state.selectedUids = [];
+      renderTray();
+      renderActiveWord();
+    }
+
+    function completeLevel(level) {
+      sound.playLevelComplete();
+      updateCoins(level.reward);
+      document.getElementById("modal-title").textContent = `${level.title} Cleared!`;
+      document.getElementById("modal-quote").textContent = level.quote;
+      document.getElementById("modal-reward").textContent = `+${level.reward} Coins Earned!`;
+      el.modal.classList.add("open");
+    }
+
+    /* =========================================================
+       4. PAID COIN BOOSTERS
+       ========================================================= */
+    document.getElementById("hint-firefly").addEventListener("click", () => {
+      if (state.coins < 30) return;
+      const unfound = [...document.querySelectorAll(".hidden-letter:not(.found)")];
+      if (unfound.length === 0) {
+        showToast("All letters in the scene are already found!");
+        return;
+      }
+      updateCoins(-30);
+      sound.playHint();
+      const target = unfound[Math.floor(Math.random() * unfound.length)];
+      target.classList.add("firefly-target");
+      showToast("✨ Hint circled a hidden letter!");
+    });
+
+    document.getElementById("hint-reveal").addEventListener("click", () => {
+      if (state.coins < 50) return;
+      const level = LEVELS[state.levelIdx];
+      for (const word of level.targetWords) {
+        if (state.solvedWords.has(word)) continue;
+        for (let i = 0; i < word.length; i++) {
+          const key = `${word}_${i}`;
+          if (!state.revealedSlots[key]) {
+            updateCoins(-50);
+            sound.playHint();
+            state.revealedSlots[key] = word[i];
+            renderTargets();
+            showToast(`🔤 Revealed "${word[i]}" in target word!`);
+            return;
+          }
+        }
+      }
+    });
+
+    document.getElementById("hint-decoy").addEventListener("click", () => {
+      if (state.coins < 75) return;
+      const level = LEVELS[state.levelIdx];
+      const decoys = level.letters.filter(l => l.decoy);
+      if (decoys.length === 0) {
+        showToast("No decoy letters in this scene!");
+        return;
+      }
+      updateCoins(-75);
+      sound.playHint();
+      decoys.forEach(d => {
+        const dom = document.querySelector(`.hidden-letter[data-id="${d.id}"]`);
+        if (dom) dom.remove();
+      });
+      state.foundLetters = state.foundLetters.filter(t => !t.decoy);
+      state.selectedUids = [];
+      renderTray();
+      renderActiveWord();
+      showToast("🧹 Decoy letters cleared!");
+    });
+
+    document.getElementById("hint-truesight").addEventListener("click", () => {
+      if (state.coins < 100) return;
+      const unfound = document.querySelectorAll(".hidden-letter:not(.found)");
+      if (unfound.length === 0) {
+        showToast("All letters already found!");
+        return;
+      }
+      updateCoins(-100);
+      sound.playHint();
+      el.sceneWrapper.classList.add("truesight");
+      showToast("👁️ Peek active for 5 seconds!");
+      setTimeout(() => el.sceneWrapper.classList.remove("truesight"), 5000);
+    });
+
+    /* =========================================================
+       5. UI & AUDIO CONTROLS
+       ========================================================= */
+    document.getElementById("start-btn").addEventListener("click", () => {
+      sound.init();
+      sound.playLevelComplete();
+      document.getElementById("start-overlay").style.display = "none";
+      loadLevel(0);
+    });
+
+    document.getElementById("submit-word-btn").addEventListener("click", checkWordSubmission);
+
+    document.getElementById("clear-word-btn").addEventListener("click", () => {
+      sound.playTileClack();
+      state.selectedUids = [];
+      renderTray();
+      renderActiveWord();
+    });
+
+    document.getElementById("shuffle-btn").addEventListener("click", () => {
+      sound.playTileClack();
+      for (let i = state.foundLetters.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.foundLetters[i], state.foundLetters[j]] = [state.foundLetters[j], state.foundLetters[i]];
+      }
+      renderTray();
+    });
+
+    document.getElementById("next-level-btn").addEventListener("click", () => {
+      el.modal.classList.remove("open");
+      loadLevel(state.levelIdx + 1);
+    });
+
+    document.getElementById("audio-toggle-btn").addEventListener("click", () => {
+      document.getElementById("audio-drawer").classList.toggle("open");
+    });
+
+    document.getElementById("vol-master").addEventListener("input", (e) => {
+      sound.volumes.master = e.target.value / 100;
+      sound.applyVolumes();
+    });
+
+    document.getElementById("vol-sfx").addEventListener("input", (e) => {
+      sound.volumes.sfx = e.target.value / 100;
+      sound.applyVolumes();
+    });
+
+    document.getElementById("vol-music").addEventListener("input", (e) => {
+      sound.volumes.music = e.target.value / 100;
+      sound.applyVolumes();
+    });
+
+    document.getElementById("mute-btn").addEventListener("click", (e) => {
+      sound.muted = !sound.muted;
+      e.target.textContent = sound.muted ? "Unmute" : "Mute";
+      sound.applyVolumes();
+    });
+  </script>
+</body>
+</html>
